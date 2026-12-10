@@ -4,8 +4,13 @@ import sys
 from pathlib import Path
 from mathutils import Vector
 
+# ==========================================
+# FACTFORGE 3D - EDUCATIONAL ANIMATION
+# ==========================================
+
 # Read command-line arguments
 args = sys.argv[sys.argv.index('--') + 1:]
+
 kind = args[0]
 out = args[1]
 
@@ -18,12 +23,24 @@ bpy.ops.object.delete(use_global=False)
 
 scene = bpy.context.scene
 
-# CPU rendering for GitHub Actions
+# ==========================================
+# CPU RENDERING SETTINGS
+# ==========================================
+
 scene.render.engine = 'CYCLES'
 scene.cycles.device = 'CPU'
 scene.cycles.samples = 16
 
-# Video settings
+# Disable denoising completely
+scene.cycles.use_denoising = False
+
+for view_layer in scene.view_layers:
+    view_layer.cycles.use_denoising = False
+
+# ==========================================
+# VIDEO SETTINGS
+# ==========================================
+
 scene.render.resolution_x = 540
 scene.render.resolution_y = 960
 scene.render.resolution_percentage = 100
@@ -34,29 +51,40 @@ scene.frame_end = 240
 
 scene.render.image_settings.file_format = 'PNG'
 scene.render.image_settings.color_mode = 'RGBA'
+
 scene.render.filepath = out + '/frames/frame_'
 
 # Background
 scene.world.color = (0.008, 0.012, 0.03)
 
+# ==========================================
+# MATERIAL FUNCTION
+# ==========================================
 
-# Material creation
 def mat(name, color, metal=0, rough=0.7):
 
     material = bpy.data.materials.new(name)
     material.diffuse_color = (*color, 1)
     material.use_nodes = True
 
-    principled = material.node_tree.nodes.get('Principled BSDF')
+    principled = material.node_tree.nodes.get(
+        'Principled BSDF'
+    )
 
-    principled.inputs['Base Color'].default_value = (*color, 1)
+    principled.inputs['Base Color'].default_value = (
+        *color, 1
+    )
+
     principled.inputs['Metallic'].default_value = metal
     principled.inputs['Roughness'].default_value = rough
 
     return material
 
 
-# Sphere creation
+# ==========================================
+# SPHERE FUNCTION
+# ==========================================
+
 def sphere(name, location, radius, material):
 
     bpy.ops.mesh.primitive_uv_sphere_add(
@@ -68,19 +96,46 @@ def sphere(name, location, radius, material):
 
     obj = bpy.context.object
     obj.name = name
+
     obj.data.materials.append(material)
 
     return obj
 
 
-# Materials
-blue = mat('Ocean blue', (0.018, 0.12, 0.65), 0.2, 0.45)
-red = mat('Mars rust', (0.57, 0.11, 0.04), 0.05, 0.9)
-grey = mat('Moon rock', (0.47, 0.49, 0.54))
-gold = mat('Orbit guide', (0.08, 0.5, 0.9), 0.3)
+# ==========================================
+# MATERIALS
+# ==========================================
+
+blue = mat(
+    'Ocean blue',
+    (0.018, 0.12, 0.65),
+    0.2,
+    0.45
+)
+
+red = mat(
+    'Mars rust',
+    (0.57, 0.11, 0.04),
+    0.05,
+    0.9
+)
+
+grey = mat(
+    'Moon rock',
+    (0.47, 0.49, 0.54)
+)
+
+gold = mat(
+    'Orbit guide',
+    (0.08, 0.5, 0.9),
+    0.3
+)
 
 
-# Create educational animation
+# ==========================================
+# EARTH AND MOON ANIMATION
+# ==========================================
+
 if kind == 'orbit':
 
     earth = sphere(
@@ -100,8 +155,12 @@ if kind == 'orbit':
     for f in (1, 240):
 
         moon.location = (
-            2.1 * math.cos((f - 1) * 2 * math.pi / 240),
-            2.1 * math.sin((f - 1) * 2 * math.pi / 240),
+            2.1 * math.cos(
+                (f - 1) * 2 * math.pi / 240
+            ),
+            2.1 * math.sin(
+                (f - 1) * 2 * math.pi / 240
+            ),
             0
         )
 
@@ -117,7 +176,12 @@ if kind == 'orbit':
 
     bpy.context.object.data.materials.append(gold)
 
-else:
+
+# ==========================================
+# MARS ANIMATION
+# ==========================================
+
+elif kind == 'mars':
 
     mars = sphere(
         'Mars',
@@ -140,7 +204,11 @@ else:
     for i in range(45):
 
         a = i * 2.399
-        b = math.acos(1 - 2 * (i + 0.5) / 45)
+
+        b = math.acos(
+            1 - 2 * (i + 0.5) / 45
+        )
+
         r = 1.65
 
         p = Vector((
@@ -159,8 +227,16 @@ else:
             )
         )
 
+else:
+    raise ValueError(
+        f"Unsupported animation type: {kind}"
+    )
 
-# Lighting
+
+# ==========================================
+# LIGHTING
+# ==========================================
+
 light_data = bpy.data.lights.new(
     'Key light',
     'AREA'
@@ -174,12 +250,16 @@ light_obj = bpy.data.objects.new(
 scene.collection.objects.link(light_obj)
 
 light_obj.location = (0, -4, 5)
+
 light_data.energy = 1800
 light_data.shape = 'DISK'
 light_data.size = 6
 
 
-# Camera
+# ==========================================
+# CAMERA
+# ==========================================
+
 bpy.ops.object.camera_add(
     location=(0, -8, 4.0)
 )
@@ -199,7 +279,10 @@ cam.data.ortho_scale = 6.3
 scene.camera = cam
 
 
-# Animated camera movement
+# ==========================================
+# CAMERA ANIMATION
+# ==========================================
+
 for f, dx in [
     (1, -0.25),
     (120, 0.25),
@@ -214,5 +297,17 @@ for f, dx in [
     )
 
 
-# Render animation
+# ==========================================
+# FINAL RENDER
+# ==========================================
+
+scene.render.image_settings.file_format = 'PNG'
+scene.render.image_settings.color_mode = 'RGBA'
+
+scene.render.filepath = out + '/frames/frame_'
+
+print("Starting FactForge 3D rendering...")
+
 bpy.ops.render.render(animation=True)
+
+print("FactForge 3D rendering completed.")
