@@ -2,24 +2,28 @@ name: FactForge 3D AI Agent
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '30 7 * * 1,4'
 
 permissions:
   contents: read
 
 jobs:
   render:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Install 3D Rendering Tools
+      - name: Enable Ubuntu Repositories
         run: |
           sudo apt-get update
+          sudo apt-get install -y software-properties-common
+          sudo add-apt-repository -y universe
+          sudo apt-get update
+
+      - name: Install Rendering Tools
+        run: |
           sudo apt-get install -y \
             blender \
             ffmpeg \
@@ -28,23 +32,22 @@ jobs:
             libgl1 \
             libopengl0 \
             libgl1-mesa-dri \
-            libx11-6 \
-            libxext6 \
-            libxrender1 \
             xvfb
 
-      - name: Check Blender Version
+      - name: Check Tools
         run: |
           blender --version
+          ffmpeg -version
+          espeak-ng --version
 
-      - name: Generate 3D Educational Video
+      - name: Generate 3D Video
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
           EGL_PLATFORM: "surfaceless"
         run: |
-          xvfb-run -a python3 generate.py
+          python3 generate.py
 
-      - name: Save Generated Video
+      - name: Upload Video
         if: success()
         uses: actions/upload-artifact@v4
         with:
