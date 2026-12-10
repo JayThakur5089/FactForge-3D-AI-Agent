@@ -1,0 +1,4 @@
+[
+ {"id":"earth_moon","title":"Why the Moon Doesn't Fall to Earth","hook":"The Moon is falling toward Earth right now.","lines":["Gravity pulls the Moon toward Earth.","But the Moon also moves sideways incredibly fast.","That combination keeps it in orbit instead of crashing down.","An orbit is basically a continuous fall around a planet."],"scene":"orbit","source":"https://science.nasa.gov/moon/"},
+ {"id":"solar_system","title":"Why Mars Looks Red","hook":"Mars is rusty. Literally.","lines":["Iron-bearing minerals in Martian rocks react with oxygen.","That creates iron oxides, similar to rust on Earth.","Dust spreads this reddish material across the planet.","That's why Mars looks red from space."],"scene":"mars","source":"https://science.nasa.gov/mars/"}
+]

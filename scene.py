@@ -1,0 +1,39 @@
+import bpy, math, sys, random
+from pathlib import Path
+from mathutils import Vector
+args=sys.argv[sys.argv.index('--')+1:]; kind=args[0]; out=args[1]
+Path(out,'frames').mkdir(parents=True,exist_ok=True)
+bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=False)
+scene=bpy.context.scene
+scene.render.engine='BLENDER_EEVEE_NEXT' if bpy.app.version >= (4,2,0) else 'BLENDER_EEVEE'
+scene.render.resolution_x=540;scene.render.resolution_y=960;scene.render.resolution_percentage=100
+scene.render.fps=24;scene.frame_start=1;scene.frame_end=240
+scene.render.image_settings.file_format='PNG'
+scene.render.filepath=out+'/frames/frame_'
+scene.world.color=(0.008,0.012,0.03)
+def mat(name,color,metal=0,rough=.7):
+ m=bpy.data.materials.new(name);m.diffuse_color=(*color,1);m.use_nodes=True
+ p=m.node_tree.nodes.get('Principled BSDF');p.inputs['Base Color'].default_value=(*color,1);p.inputs['Metallic'].default_value=metal;p.inputs['Roughness'].default_value=rough
+ return m
+def sphere(name,location,radius,material):
+ bpy.ops.mesh.primitive_uv_sphere_add(segments=48,ring_count=24,radius=radius,location=location)
+ obj=bpy.context.object;obj.name=name;obj.data.materials.append(material);return obj
+blue=mat('Ocean blue',(.018,.12,.65),.2,.45); red=mat('Mars rust',(.57,.11,.04),.05,.9); grey=mat('Moon rock',(.47,.49,.54)); gold=mat('Orbit guide',(.08,.5,.9),.3)
+if kind=='orbit':
+ earth=sphere('Earth',(0,0,0),1.25,blue); moon=sphere('Moon',(2.1,0,0),.34,grey)
+ for f in (1,240): moon.location=(2.1*math.cos((f-1)*2*math.pi/240),2.1*math.sin((f-1)*2*math.pi/240),0);moon.keyframe_insert(data_path='location',frame=f)
+ bpy.ops.mesh.primitive_torus_add(major_radius=2.1,minor_radius=.012);bpy.context.object.data.materials.append(gold)
+else:
+ mars=sphere('Mars',(0,0,0),1.65,red)
+ for f in (1,240):mars.rotation_euler[2]=(f-1)*2*math.pi/240;mars.keyframe_insert(data_path='rotation_euler',frame=f)
+ for i in range(45):
+  a=i*2.399;b=math.acos(1-2*(i+.5)/45);r=1.65
+  p=Vector((r*math.sin(b)*math.cos(a),r*math.sin(b)*math.sin(a),r*math.cos(b)))
+  rock=sphere('Surface mineral',p,.05+((i%4)*.013),mat('mineral'+str(i),(.25+.008*i,.06,.025)))
+light_data=bpy.data.lights.new('Key light','AREA');light_obj=bpy.data.objects.new('Key light',light_data);scene.collection.objects.link(light_obj);light_obj.location=(0,-4,5);light_data.energy=1800;light_data.shape='DISK';light_data.size=6
+bpy.ops.object.camera_add(location=(0,-8,4.0));cam=bpy.context.object;direction=Vector((0,0,0))-cam.location;cam.rotation_euler=direction.to_track_quat('-Z','Y').to_euler();cam.data.type='ORTHO';cam.data.ortho_scale=6.3;scene.camera=cam
+# Floating animated camera gives the scene motion.
+for f,dx in [(1,-.25),(120,.25),(240,-.25)]:cam.location.x=dx;cam.keyframe_insert(data_path='location',frame=f)
+scene.render.image_settings.color_mode='RGBA'
+scene.render.filepath=out+'/frames/frame_'
+bpy.ops.render.render(animation=True)
