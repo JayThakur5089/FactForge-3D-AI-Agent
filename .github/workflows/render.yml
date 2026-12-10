@@ -27,18 +27,22 @@ jobs:
           sudo apt-get install -y \
             blender \
             ffmpeg \
-            espeak-ng \
             libegl1 \
             libgl1 \
             libopengl0 \
             libgl1-mesa-dri \
             xvfb
 
+      - name: Install Neural Voice Engine
+        run: |
+          python3 -m pip install --user --break-system-packages edge-tts
+          python3 -m edge_tts --help
+
       - name: Check Tools
         run: |
           blender --version
           ffmpeg -version
-          espeak-ng --version
+          ffprobe -version
 
       - name: Generate 3D Video
         env:
